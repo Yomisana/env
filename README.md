@@ -6,8 +6,8 @@ A Vite plugin for managing environment variables with type safety.
 
 - Generate `.env.development` and `.env.production` from single config file
 - Auto-generate TypeScript types (`src/env.d.ts`)
-- Support `_dev` / `_prod` suffix format
 - Auto-update VSCode settings (readonly, search exclude)
+- Support ternary syntax for dev/prod values
 
 ## Install
 
@@ -19,13 +19,17 @@ pnpm add @yomisana/env
 
 ## Usage
 
-### 1. Create `env.config.mjs`
+### 1. Create `env.config.js`
 
-```bash
-KEY_dev=value_dev
-KEY_prod=value_prod
-# Or without suffix for all modes
-KEY=value
+```javascript
+const dev = process.env.NODE_ENV === 'development'
+
+/** @type {import('./src/env').Env} */
+export const env = {
+  BETTER_AUTH_URL: dev ? 'http://localhost:3000' : 'https://your-domain.xyz',
+  BETTER_AUTH_SECRET: dev ? 'dev-secret' : 'prod-secret',
+  DATABASE_URL: dev ? 'postgresql://localhost:5432/dev' : 'postgresql://localhost:5432/prod',
+}
 ```
 
 ### 2. Add to `vite.config.ts`
@@ -47,16 +51,16 @@ import.meta.env.VITE_YOUR_KEY
 
 ## Config Format
 
-```
-# Format: KEY_dev, KEY_prod
-# _dev = development only
-# _prod = production only
+```javascript
+const dev = process.env.NODE_ENV === 'development'
 
-BETTER_AUTH_URL_dev=http://localhost:3000
-BETTER_AUTH_URL_prod=https://your-domain.xyz
-
-DATABASE_URL_dev=postgresql://localhost:5432/dev
-DATABASE_URL_prod=postgresql://localhost:5432/prod
+export const env = {
+  // Use ternary for dev/prod values
+  KEY: dev ? 'dev_value' : 'prod_value',
+  
+  // Or plain string for all modes
+  KEY: 'common_value',
+}
 ```
 
 ## Generated Files
@@ -71,12 +75,20 @@ DATABASE_URL_prod=postgresql://localhost:5432/prod
 import env from '@yomisana/env'
 
 env({
-  configFile: 'env.config.mjs',   // default
+  configFile: 'env.config.js',   // default
   outputFile: '.env',            // default
   watchFiles: false,            // watch for changes
-  autoCreate: true,           // create default config
+  autoCreate: true,             // create default config
 })
 ```
+
+## VSCode Integration
+
+The plugin automatically updates `.vscode/settings.json`:
+
+- `files.readonlyInclude['**/src/env.d.ts']` - Make env.d.ts readonly
+- `search.exclude['**/src/env.d.ts']` - Exclude from search
+- `files.watcherExclude['**/src/env.d.ts']` - Exclude from watcher
 
 ## License
 
